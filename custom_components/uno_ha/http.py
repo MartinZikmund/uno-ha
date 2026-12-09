@@ -93,13 +93,16 @@ class AppUploadView(HomeAssistantView):
         hass: HomeAssistant = request.app["hass"]
         tmp = await hass.async_add_executor_job(_new_temp_file)
         try:
-            size = 0
-            with tmp.open("wb") as out:  # noqa: ASYNC230 - small chunk writes
+            out = await hass.async_add_executor_job(tmp.open, "wb")
+            try:
+                size = 0
                 async for chunk in request.content.iter_chunked(1024 * 1024):
                     size += len(chunk)
                     if size > MAX_UPLOAD_BYTES:
                         return self.json_message("Upload too large", HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
-                    out.write(chunk)
+                    await hass.async_add_executor_job(out.write, chunk)
+            finally:
+                await hass.async_add_executor_job(out.close)
             try:
                 installed = await hass.async_add_executor_job(install_app_zip, self._root, app, tmp)
             except InvalidAppError as err:
