@@ -12,6 +12,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Afterglow's Core is plain C#, tested here without the Uno head. -->
+    <Compile Include="..\..\samples\Afterglow\Core\**\*.cs" Link="Afterglow\Core\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\MZikmund.HomeAssistant.Uno\MZikmund.HomeAssistant.Uno.csproj" />
   </ItemGroup>
 </Project>
