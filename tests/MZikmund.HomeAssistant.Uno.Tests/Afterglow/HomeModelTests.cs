@@ -67,8 +67,9 @@ public sealed class HomeModelTests
 	[TestMethod]
 	public async Task Null_registry_results_fall_back_too()
 	{
-		// The plain mock answers unknown commands with null.
-		var mock = MockHassTransport.CreateDemo();
+		// A mock without areas answers registry commands with null.
+		MockHassTransport mock = new();
+		mock.SetState("light.a", "on");
 		var (ha, model) = await TestHouse.BuildAsync(mock);
 		await using var cleanup = ha;
 
