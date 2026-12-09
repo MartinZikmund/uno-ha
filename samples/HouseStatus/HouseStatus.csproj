@@ -1,0 +1,32 @@
+<Project Sdk="Uno.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net10.0-browserwasm</TargetFrameworks>
+    <OutputType>Exe</OutputType>
+    <UnoSingleProject>true</UnoSingleProject>
+
+    <ApplicationTitle>House Status</ApplicationTitle>
+    <ApplicationId>dev.mzikmund.unoha.housestatus</ApplicationId>
+    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationPublisher>uno-ha samples</ApplicationPublisher>
+    <Description>Sample Uno Platform app hosted in Home Assistant.</Description>
+
+    <UnoFeatures>
+      Mvvm;
+      SkiaRenderer;
+    </UnoFeatures>
+
+    <!-- uno_ha: how the app shows up in Home Assistant -->
+    <HaAppName>house-status</HaAppName>
+    <HaAppIcon>mdi:home-analytics</HaAppIcon>
+    <UserSecretsId>uno-ha-samples</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\MZikmund.HomeAssistant.Uno\MZikmund.HomeAssistant.Uno.csproj" />
+  </ItemGroup>
+
+  <!-- In-repo stand-in for the MZikmund.HomeAssistant.Uno.Build package -->
+  <Import Project="..\..\src\MZikmund.HomeAssistant.Uno.Build\build\MZikmund.HomeAssistant.Uno.Build.props" />
+  <Import Project="..\..\src\MZikmund.HomeAssistant.Uno.Build\build\MZikmund.HomeAssistant.Uno.Build.targets" />
+</Project>
