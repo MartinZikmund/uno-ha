@@ -23,10 +23,15 @@ def apps_root(hass: HomeAssistant, tmp_path: Path) -> Path:
     (root / "demo").mkdir(parents=True)
     (root / "demo" / "index.html").write_text("<html>demo</html>")
     (root / "demo" / "app.wasm").write_bytes(b"\0asm")
+    (root / "demo" / "_framework").mkdir()
+    (root / "demo" / "_framework" / "dotnet.native.kmc5vva60a.wasm").write_bytes(b"\0asm")
+    (root / "demo" / "_framework" / "dotnet.js").write_text("x")
+    (root / "demo" / "package_1dc16d39").mkdir()
+    (root / "demo" / "package_1dc16d39" / "uno-bootstrap.js").write_text("x")
     (root / "demo" / "uno-ha.json").write_text('{"title": "Demo App", "icon": "mdi:star"}')
     (root / "cardonly").mkdir()
     (root / "cardonly" / "index.html").write_text("<html>card</html>")
-    (root / "cardonly" / "uno-ha.json").write_text('{"panel": false}')
+    (root / "cardonly" / "uno-ha.json").write_text('{"panel": false, "keep_alive": false}')
     (Path(hass.config.path()) / "secret.yaml").write_text("token: nope")
     return root
 
@@ -198,3 +203,42 @@ async def test_delete_removes_app_and_panel(hass: HomeAssistant, setup_integrati
     assert response.status == 200
     assert not (apps_root / "demo").exists()
     assert "uno-demo" not in hass.data[DATA_PANELS]
+
+
+@pytest.mark.parametrize(
+    ("path", "immutable"),
+    [
+        ("/uno_ha/apps/demo/_framework/dotnet.native.kmc5vva60a.wasm", True),
+        ("/uno_ha/apps/demo/package_1dc16d39/uno-bootstrap.js", True),
+        ("/uno_ha/apps/demo/_framework/dotnet.js", False),
+        ("/uno_ha/apps/demo/", False),
+        ("/uno_ha/apps/demo/uno-ha.json", False),
+        ("/uno_ha/apps/demo/app.wasm", False),
+    ],
+)
+async def test_fingerprinted_files_are_cached_forever(
+    hass: HomeAssistant, setup_integration, hass_client_no_auth, path: str, immutable: bool
+) -> None:
+    client = await hass_client_no_auth()
+
+    response = await client.get(path)
+
+    assert response.status == 200
+    cache = response.headers["Cache-Control"]
+    if immutable:
+        assert cache == "public, max-age=31536000, immutable"
+    else:
+        assert cache == "no-cache"
+
+
+async def test_keep_alive_is_exposed_to_panels_and_cards(
+    hass: HomeAssistant, setup_integration, hass_ws_client
+) -> None:
+    assert hass.data[DATA_PANELS]["uno-demo"].config["keep_alive"] is True
+
+    ws = await hass_ws_client(hass)
+    await ws.send_json({"id": 1, "type": "uno_ha/apps"})
+    apps = {a["name"]: a for a in (await ws.receive_json())["result"]}
+
+    assert apps["demo"]["keep_alive"] is True
+    assert apps["cardonly"]["keep_alive"] is False
