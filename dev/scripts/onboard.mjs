@@ -6,7 +6,7 @@
 //   node dev/scripts/onboard.mjs --reset   wipe runtime state first
 import { execSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -32,14 +32,16 @@ if (process.argv.includes("--reset")) {
 compose("up -d");
 await waitForHa();
 
-const onboarding = await (await fetch(`${url}/api/onboarding`)).json();
-const userStepDone = onboarding.find((s) => s.step === "user")?.done;
+const onboardingRes = await fetch(`${url}/api/onboarding`);
+// The onboarding API disappears (404) once onboarding is complete.
+const userStepDone = !onboardingRes.ok || (await onboardingRes.json()).find((s) => s.step === "user")?.done;
 
 if (userStepDone) {
   if (!existsSync(secretsFile)) {
     throw new Error("HA is already onboarded but dev/.secrets/ha.json is missing - rerun with --reset");
   }
   console.log("Already onboarded; credentials in dev/.secrets/ha.json");
+  await ensureUnoHaEntry(JSON.parse(readFileSync(secretsFile, "utf8")).admin.token);
   process.exit(0);
 }
 
@@ -68,6 +70,18 @@ userWs.close();
 mkdirSync(dirname(secretsFile), { recursive: true });
 writeFileSync(secretsFile, JSON.stringify({ url, admin, user }, null, 2));
 console.log("Onboarded; credentials written to dev/.secrets/ha.json");
+await ensureUnoHaEntry(admin.token);
+
+async function ensureUnoHaEntry(token) {
+  const res = await fetch(`${url}/api/config/config_entries/entry?domain=uno_ha`, { headers: { Authorization: `Bearer ${token}` } });
+  const entries = res.ok ? await res.json() : [];
+  if (entries.length > 0) {
+    return;
+  }
+  const flow = await post("/api/config/config_entries/flow", { handler: "uno_ha" }, token);
+  const result = await post(`/api/config/config_entries/flow/${flow.flow_id}`, {}, token);
+  console.log(`uno_ha entry: ${result.type}`);
+}
 
 function randomSecret() {
   return randomBytes(18).toString("base64url");
@@ -76,8 +90,8 @@ function randomSecret() {
 async function waitForHa() {
   for (let i = 0; i < 120; i++) {
     try {
-      const res = await fetch(`${url}/api/onboarding`);
-      if (res.ok || res.status === 401) {
+      const res = await fetch(`${url}/manifest.json`);
+      if (res.ok) {
         return;
       }
     } catch { /* starting */ }
