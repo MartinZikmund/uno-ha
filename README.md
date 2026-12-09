@@ -69,6 +69,7 @@ Optional MSBuild properties (all have defaults):
 <HaPanel>true</HaPanel>                   <!-- false = card only -->
 <HaRequireAdmin>false</HaRequireAdmin>
 <HaCardHeight>400px</HaCardHeight>
+<HaKeepAlive>true</HaKeepAlive>           <!-- keep running off screen for an instant return -->
 ```
 
 ### Renderer
@@ -97,6 +98,27 @@ app: lights-demo
 height: 420px
 # any other keys are passed to the app (HostContext.Config)
 ```
+
+## Keep-alive and performance
+
+When you navigate away from an app (sidebar, back button, another dashboard), the most recently used app is kept running off screen, so coming back is instant: no splash, state intact. While it is off screen the SDK pauses entity updates and resynchronizes when the app is shown again (`IHomeAssistant.IsVisible` / `VisibilityChanged` tell your app too; `HomeAssistantOptions.PauseWhenHidden = false` opts out).
+
+- Needs `Element.moveBefore` (Chromium-based browsers and the Android companion app); elsewhere apps reload as before.
+- Off by default on devices reporting less than 4 GB of memory. Per app: `HaKeepAlive=false`. Per browser: `localStorage.unoHaKeepAlive = "0"` (off) or a number of apps to keep.
+- Content-hashed bundle files are served as immutable, so repeat loads only revalidate `index.html` and `uno-config.js`.
+
+Measured on the Docker HA with `node tests/perf/measure.mjs` (desktop Chromium, real GPU, CPU % of one core):
+
+| What's open | Browser memory | Browser CPU, idle | Browser CPU, 10 state changes/s* | HA CPU, 10 changes/s |
+|---|---:|---:|---:|---:|
+| HA page, no app | ~600 MB | ~4 % | ~1–4 % | ~1.1–1.3 % |
+| 1 app, visible | ~1050 MB | ~1 % | 2 % / 47 % | ~1.1–1.4 % |
+| 1 app, kept alive off screen | ~1050 MB | 0.1 % | 1.3 % / 0.4 % | ~1.1–1.4 % |
+| 3 app cards visible | ~1550 MB | ~1.5 % | 1.5 % / 71 % | ~1.1–1.4 % |
+
+\* first value: an entity the app doesn't show; second: a light it shows, toggled 10×/s so its switch animates nonstop (a deliberate worst case).
+
+The cost is client memory (roughly 300–450 MB per running app); Home Assistant's own load depends on the number of state changes, not on how many apps are open.
 
 ## Developing outside Home Assistant
 

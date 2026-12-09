@@ -94,12 +94,15 @@ const wasmMB = await frame.evaluate(() => {
 });
 await record("1 app, visible", "", "sensor", "light");
 
-// What a kept-alive app looks like: same iframe, hidden (display:none) while HA shows something else.
-await page.evaluate(() => {
-  const find = (root) => { for (const el of root.querySelectorAll("*")) { if (el.tagName === "UNO-APP-PANEL") return el; if (el.shadowRoot) { const r = find(el.shadowRoot); if (r) return r; } } return null; };
-  find(document).shadowRoot.querySelector("iframe").style.display = "none";
+// A kept-alive app: navigate away through the sidebar; the host parks it and the SDK pauses it.
+await page.locator('ha-sidebar a[href="/history"]').click();
+await page.waitForURL(/\/history/);
+const parked = await page.evaluate(() => {
+  const iframe = document.querySelector("#uno-ha-keep-alive iframe");
+  return iframe ? iframe.contentWindow.UnoHaBridge.isVisible() === false : false;
 });
-await record("1 app, hidden (kept alive)", "", "sensor", "light");
+if (!parked) throw new Error("app was not parked");
+await record("1 app, kept alive off screen (paused)", "", "sensor", "light");
 
 // Two more live instances (dashboard with two cards) on top of nothing else.
 await page.goto(`${url}/uno-test/uno`);
