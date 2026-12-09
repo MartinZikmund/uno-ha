@@ -38,34 +38,61 @@
   </Target>
 
   <Target Name="HaDeploy" AfterTargets="HaWriteAppManifest" Condition="'$(HaDeploy)' == 'true' and '$(TargetFramework)' != '' and $(TargetFramework.Contains('browserwasm')) and '$(WasmBuildingForNestedPublish)' != 'true'">
+    <Error Condition="Exists('$(_HaWwwroot)/uno-ha.dev.json')" Text="uno_ha: refusing to deploy, the publish output contains uno-ha.dev.json (a dev token)." />
+    <HaResolveConnection Url="$(HaUrl)" Token="$(HaToken)" UserSecretsId="$(UserSecretsId)">
+      <Output TaskParameter="ResolvedUrl" PropertyName="_HaResolvedUrl" />
+      <Output TaskParameter="ResolvedToken" PropertyName="_HaResolvedToken" />
+    </HaResolveConnection>
+    <Error Condition="'$(_HaResolvedUrl)' == '' or '$(_HaResolvedToken)' == ''"
+           Text="uno_ha: no Home Assistant URL/token. Set user-secrets HomeAssistant:Url and HomeAssistant:Token (dotnet user-secrets set ...), env UNO_HA_URL/UNO_HA_TOKEN, or -p:HaUrl/-p:HaToken." />
     <HaUploadApp SourceDirectory="$(_HaWwwroot)"
                  AppName="$(HaAppName)"
-                 Url="$(HaUrl)"
-                 Token="$(HaToken)"
-                 UserSecretsId="$(UserSecretsId)">
+                 Url="$(_HaResolvedUrl)"
+                 Token="$(_HaResolvedToken)">
       <Output TaskParameter="AppUrl" PropertyName="_HaDeployedUrl" />
     </HaUploadApp>
     <Message Importance="high" Text="uno_ha: deployed '$(HaAppName)' to $(_HaDeployedUrl)" />
   </Target>
 
-  <UsingTask TaskName="HaUploadApp" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+  <!--
+    Debug builds (not publish): write uno-ha.dev.json next to the app so it can talk to a real HA
+    over a direct websocket when run outside Home Assistant (dotnet run). Contains the token, so it
+    only ever lands in obj/ and bin/; HaDeploy refuses a publish folder that has one.
+  -->
+  <Target Name="HaWriteDevConnection"
+          BeforeTargets="AssignTargetPaths"
+          Condition="'$(HaDevConnection)' != 'false' and '$(Configuration)' == 'Debug' and '$(_IsPublishing)' != 'true' and '$(TargetFramework)' != '' and $(TargetFramework.Contains('browserwasm'))">
+    <HaResolveConnection Url="$(HaUrl)" Token="$(HaToken)" UserSecretsId="$(UserSecretsId)">
+      <Output TaskParameter="ResolvedUrl" PropertyName="_HaDevUrl" />
+      <Output TaskParameter="ResolvedToken" PropertyName="_HaDevToken" />
+    </HaResolveConnection>
+    <PropertyGroup>
+      <_HaDevConfigFile>$(MSBuildProjectDirectory)/$(IntermediateOutputPath)uno-ha/uno-ha.dev.json</_HaDevConfigFile>
+    </PropertyGroup>
+    <WriteLinesToFile Condition="'$(_HaDevUrl)' != '' and '$(_HaDevToken)' != ''"
+                      File="$(_HaDevConfigFile)"
+                      Lines="{ &quot;url&quot;: &quot;$(_HaDevUrl)&quot;, &quot;token&quot;: &quot;$(_HaDevToken)&quot; }"
+                      Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <Delete Condition="'$(_HaDevUrl)' == '' or '$(_HaDevToken)' == ''" Files="$(_HaDevConfigFile)" />
+    <ItemGroup Condition="Exists('$(_HaDevConfigFile)')">
+      <Content Include="$(_HaDevConfigFile)" Link="uno-ha.dev.json" UnoDeploy="Root" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
+    </ItemGroup>
+  </Target>
+
+  <UsingTask TaskName="HaResolveConnection" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
     <ParameterGroup>
-      <SourceDirectory ParameterType="System.String" Required="true" />
-      <AppName ParameterType="System.String" Required="true" />
       <Url ParameterType="System.String" />
       <Token ParameterType="System.String" />
       <UserSecretsId ParameterType="System.String" />
-      <AppUrl ParameterType="System.String" Output="true" />
+      <ResolvedUrl ParameterType="System.String" Output="true" />
+      <ResolvedToken ParameterType="System.String" Output="true" />
     </ParameterGroup>
     <Task>
       <Using Namespace="System" />
       <Using Namespace="System.IO" />
-      <Using Namespace="System.IO.Compression" />
-      <Using Namespace="System.Net.Http" />
-      <Using Namespace="System.Net.Http.Headers" />
       <Using Namespace="System.Text.RegularExpressions" />
       <Code Type="Fragment" Language="cs"><![CDATA[
-        string Secret(string key)
+        Func<string, string> secret = key =>
         {
           if (string.IsNullOrEmpty(UserSecretsId)) return null;
           var root = Environment.OSVersion.Platform == PlatformID.Win32NT
@@ -76,21 +103,35 @@
           // dotnet user-secrets stores flat "Section:Key" string values.
           var match = Regex.Match(File.ReadAllText(file), "\"" + Regex.Escape(key) + "\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"");
           return match.Success ? Regex.Unescape(match.Groups[1].Value) : null;
-        }
-
-        string Pick(params string[] values)
+        };
+        Func<string[], string> pick = values =>
         {
           foreach (var v in values) if (!string.IsNullOrWhiteSpace(v)) return v.Trim();
           return null;
-        }
+        };
+        ResolvedUrl = pick(new[] { Url, Environment.GetEnvironmentVariable("UNO_HA_URL"), secret("HomeAssistant:Url") });
+        ResolvedToken = pick(new[] { Token, Environment.GetEnvironmentVariable("UNO_HA_TOKEN"), secret("HomeAssistant:Token") });
+      ]]></Code>
+    </Task>
+  </UsingTask>
 
-        var url = Pick(Url, Environment.GetEnvironmentVariable("UNO_HA_URL"), Secret("HomeAssistant:Url"));
-        var token = Pick(Token, Environment.GetEnvironmentVariable("UNO_HA_TOKEN"), Secret("HomeAssistant:Token"));
-        if (url == null || token == null)
-        {
-          Log.LogError("uno_ha: no Home Assistant URL/token. Set user-secrets HomeAssistant:Url and HomeAssistant:Token (dotnet user-secrets set ...), env UNO_HA_URL/UNO_HA_TOKEN, or -p:HaUrl/-p:HaToken.");
-          return false;
-        }
+  <UsingTask TaskName="HaUploadApp" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <SourceDirectory ParameterType="System.String" Required="true" />
+      <AppName ParameterType="System.String" Required="true" />
+      <Url ParameterType="System.String" Required="true" />
+      <Token ParameterType="System.String" Required="true" />
+      <AppUrl ParameterType="System.String" Output="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System" />
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.IO.Compression" />
+      <Using Namespace="System.Net.Http" />
+      <Using Namespace="System.Net.Http.Headers" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        var url = Url;
+        var token = Token;
 
         var zipPath = Path.Combine(Path.GetTempPath(), "uno_ha_" + Guid.NewGuid().ToString("N") + ".zip");
         try

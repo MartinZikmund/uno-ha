@@ -14,6 +14,8 @@
       Deploying (dotnet publish -p:HaDeploy=true):
         HaUrl / HaToken  Home Assistant base URL + admin long-lived token. Fallbacks: env UNO_HA_URL /
                          UNO_HA_TOKEN, then user-secrets HomeAssistant:Url / HomeAssistant:Token.
+      Dev mode (Debug builds, not publish): the same connection is written to uno-ha.dev.json so the app
+      can reach a real HA when run outside it. HaDevConnection=false turns that off.
     -->
     <_HaPreviousCustomAfterMicrosoftCommonTargets>$(CustomAfterMicrosoftCommonTargets)</_HaPreviousCustomAfterMicrosoftCommonTargets>
     <CustomAfterMicrosoftCommonTargets>$(MSBuildThisFileDirectory)MZikmund.HomeAssistant.Uno.Build.Late.targets</CustomAfterMicrosoftCommonTargets>
