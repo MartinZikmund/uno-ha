@@ -28,6 +28,7 @@ export default async function globalSetup() {
           { type: "custom:uno-app-card", app: "lights-demo", height: "420px" },
           { type: "custom:uno-app-card", app: "house-status", height: "420px" },
           { type: "entities", entities: ["light.bed_light", "light.ceiling_lights", "light.kitchen_lights"] },
+          { type: "custom:uno-app-card", app: "lights-demo", height: "300px", lights: ["light.bed_light"] },
         ],
       }],
     },

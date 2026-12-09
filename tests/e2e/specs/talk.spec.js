@@ -72,6 +72,22 @@ test.describe("talk", () => {
     await expectLabel(card, "HostSummary", "Card · Dev Admin (admin) · en · light theme");
   });
 
+  test("card config limits the lights, and All off only touches those", async ({ page }) => {
+    await setLight("light.bed_light", true);
+    await setLight("light.kitchen_lights", true);
+    await page.goto("/uno-test/uno");
+    const frame = await appFrame(page, "uno-app-card", { index: 2 });
+    await expect(toggleFor(frame, "light.bed_light")).toHaveCount(1);
+    await expect(toggleFor(frame, "light.kitchen_lights")).toHaveCount(0);
+    await expect(byId(frame, "TriggerAutomation")).toHaveCount(1); // demo automation exists in the Docker HA
+    await expect(byId(frame, "Announce")).toHaveCount(0); // no announce_entity configured
+
+    await clickSemantic(page, frame, byId(frame, "AllOff"));
+
+    await expect.poll(async () => (await getState("light.bed_light")).state).toBe("off");
+    expect((await getState("light.kitchen_lights")).state).toBe("on");
+  });
+
   const setTheme = (page, detail) =>
     page.evaluate((d) => document.querySelector("home-assistant").dispatchEvent(
       new CustomEvent("settheme", { detail: d, bubbles: true, composed: true })), detail);
