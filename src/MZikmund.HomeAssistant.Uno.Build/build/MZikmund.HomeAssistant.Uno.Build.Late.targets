@@ -24,7 +24,8 @@
   "icon": "$(HaAppIcon)",
   "panel": $(HaPanel.ToLowerInvariant()),
   "require_admin": $(HaRequireAdmin.ToLowerInvariant()),
-  "card_height": "$(HaCardHeight)"
+  "card_height": "$(HaCardHeight)",
+  "keep_alive": $(HaKeepAlive.ToLowerInvariant())
 }</_HaManifestJson>
     </PropertyGroup>
     <Error Condition="!Exists('$(_HaWwwroot)')" Text="uno_ha: expected the published app in $(_HaWwwroot)" />

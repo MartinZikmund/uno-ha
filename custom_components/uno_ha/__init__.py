@@ -93,7 +93,7 @@ async def async_refresh_apps(hass: HomeAssistant) -> None:
             module_url=MODULE_URL,
             embed_iframe=False,
             require_admin=app.require_admin,
-            config={"app": app.name, "url": f"{APPS_URL}/{app.name}/"},
+            config={"app": app.name, "url": f"{APPS_URL}/{app.name}/", "keep_alive": app.keep_alive},
         )
         data.panels.add(url_path)
 

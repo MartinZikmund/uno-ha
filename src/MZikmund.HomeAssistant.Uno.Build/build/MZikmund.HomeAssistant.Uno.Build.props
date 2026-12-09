@@ -11,6 +11,7 @@
         HaPanel          show in the sidebar (default: true); false = card only
         HaRequireAdmin   panel only for admins (default: false)
         HaCardHeight     default card height (default: 400px)
+        HaKeepAlive      keep the app running when you navigate away, for an instant return (default: true)
       Deploying (dotnet publish -p:HaDeploy=true):
         HaUrl / HaToken  Home Assistant base URL + admin long-lived token. Fallbacks: env UNO_HA_URL /
                          UNO_HA_TOKEN, then user-secrets HomeAssistant:Url / HomeAssistant:Token.
@@ -25,5 +26,6 @@
     <HaRequireAdmin Condition="'$(HaRequireAdmin)' == ''">false</HaRequireAdmin>
     <HaCardHeight Condition="'$(HaCardHeight)' == ''">400px</HaCardHeight>
     <HaAppIcon Condition="'$(HaAppIcon)' == ''">mdi:application</HaAppIcon>
+    <HaKeepAlive Condition="'$(HaKeepAlive)' == ''">true</HaKeepAlive>
   </PropertyGroup>
 </Project>

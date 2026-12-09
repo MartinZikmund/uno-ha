@@ -27,6 +27,7 @@ class UnoApp:
     panel: bool
     require_admin: bool
     card_height: str
+    keep_alive: bool = True
 
     def as_dict(self) -> dict[str, object]:
         """Serialize for the websocket API."""
@@ -37,6 +38,7 @@ class UnoApp:
             "panel": self.panel,
             "require_admin": self.require_admin,
             "card_height": self.card_height,
+            "keep_alive": self.keep_alive,
         }
 
 
@@ -79,6 +81,7 @@ def load_app(app_dir: Path) -> UnoApp | None:
         panel=flag("panel", True),
         require_admin=flag("require_admin", False),
         card_height=text("card_height", "400px"),
+        keep_alive=flag("keep_alive", True),
     )
 
 
