@@ -1,6 +1,7 @@
 {
   "domain": "uno_ha",
   "name": "Uno Platform Apps",
+  "categories": ["diy_makers"],
   "codeowners": ["@MartinZikmund"],
   "config_flow": true,
   "dependencies": ["http", "frontend", "panel_custom", "websocket_api"],
