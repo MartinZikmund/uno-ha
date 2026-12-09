@@ -6,6 +6,7 @@
   <Folder Name="/samples/">
     <Project Path="samples/LightsDemo/LightsDemo.csproj" />
     <Project Path="samples/HouseStatus/HouseStatus.csproj" />
+    <Project Path="samples/Afterglow/Afterglow.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/MZikmund.HomeAssistant.Uno.Tests/MZikmund.HomeAssistant.Uno.Tests.csproj" />

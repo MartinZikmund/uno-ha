@@ -1,0 +1,37 @@
+<UserControl x:Class="Afterglow.Controls.TimelineRibbon"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:Afterglow.Controls"
+             Foreground="{ThemeResource AfterglowMutedBrush}">
+  <Grid x:Name="Root" ColumnSpacing="10">
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition x:Name="LabelsColumn" Width="92" />
+      <ColumnDefinition Width="*" />
+    </Grid.ColumnDefinitions>
+    <Grid.RowDefinitions>
+      <RowDefinition x:Name="HoursRow" Height="18" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <Canvas x:Name="HourLabels" Grid.Column="1" IsHitTestVisible="False" />
+
+    <StackPanel x:Name="LaneLabels" Grid.Row="1" IsHitTestVisible="False" />
+
+    <Grid x:Name="Surface"
+          Grid.Row="1" Grid.Column="1"
+          Background="Transparent"
+          AutomationProperties.AutomationId="Timeline"
+          AutomationProperties.Name="Timeline: press or drag to rewind">
+      <local:RibbonCanvas x:Name="Ribbon" />
+      <Canvas IsHitTestVisible="False">
+        <Border x:Name="HistoryStartLabel"
+                Visibility="Collapsed"
+                Padding="6,1"
+                CornerRadius="4"
+                Background="{ThemeResource AfterglowRaisedBrush}">
+          <TextBlock Text="history starts here" FontSize="10" Foreground="{ThemeResource AfterglowMutedBrush}" />
+        </Border>
+      </Canvas>
+    </Grid>
+  </Grid>
+</UserControl>

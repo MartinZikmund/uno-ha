@@ -1,0 +1,315 @@
+<UserControl x:Class="Afterglow.Views.RoomDetailView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:Afterglow.Controls"
+             xmlns:vm="using:Afterglow.ViewModels">
+  <UserControl.Resources>
+    <Style x:Key="RowStyle" TargetType="Grid">
+      <Setter Property="Padding" Value="14,12" />
+      <Setter Property="CornerRadius" Value="14" />
+      <Setter Property="Background" Value="{ThemeResource AfterglowRaisedBrush}" />
+      <Setter Property="BorderBrush" Value="{ThemeResource AfterglowStrokeBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="ColumnSpacing" Value="12" />
+      <Setter Property="RowSpacing" Value="6" />
+    </Style>
+    <Style x:Key="RowTitleStyle" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+      <Setter Property="MaxLines" Value="1" />
+    </Style>
+    <Style x:Key="RowStateStyle" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Foreground" Value="{ThemeResource AfterglowMutedBrush}" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+      <Setter Property="MaxLines" Value="1" />
+    </Style>
+    <Style x:Key="ListStyle" TargetType="ItemsControl">
+      <Setter Property="ItemsPanel">
+        <Setter.Value>
+          <ItemsPanelTemplate>
+            <StackPanel Spacing="8" />
+          </ItemsPanelTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </UserControl.Resources>
+
+  <Grid x:Name="Root"
+        Background="{ThemeResource AfterglowSurfaceBrush}"
+        BorderBrush="{ThemeResource AfterglowStrokeBrush}"
+        BorderThickness="1"
+        CornerRadius="20">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <!-- Header -->
+    <Grid Padding="20,18,14,6">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <Button x:Name="BackButton"
+              Style="{StaticResource IconButtonStyle}"
+              AutomationProperties.AutomationId="DetailBack"
+              AutomationProperties.Name="Back to rooms"
+              Margin="-6,0,12,0"
+              Visibility="Collapsed"
+              Click="OnClose">
+        <FontIcon Glyph="&#xE72B;" FontSize="14" />
+      </Button>
+      <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+        <TextBlock AutomationProperties.AutomationId="DetailTitle"
+                   Text="{x:Bind ViewModel.Name, Mode=OneWay, FallbackValue='–'}"
+                   FontSize="22" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxLines="1" />
+        <TextBlock AutomationProperties.AutomationId="DetailSummary"
+                   Text="{x:Bind ViewModel.Summary, Mode=OneWay, FallbackValue='–'}"
+                   Style="{StaticResource RowStateStyle}" FontSize="13" />
+      </StackPanel>
+      <Button x:Name="CloseButton"
+              Grid.Column="2"
+              Margin="12,0,0,0"
+              Style="{StaticResource IconButtonStyle}"
+              AutomationProperties.AutomationId="DetailClose"
+              AutomationProperties.Name="Close room"
+              VerticalAlignment="Top"
+              Click="OnClose">
+        <FontIcon Glyph="&#xE711;" FontSize="12" />
+      </Button>
+    </Grid>
+
+    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+      <StackPanel Padding="16,0,16,16">
+
+        <!-- Lights -->
+        <StackPanel Visibility="{x:Bind ViewModel.HasLights, Mode=OneWay, FallbackValue=Collapsed}">
+          <TextBlock Text="LIGHTS" Style="{StaticResource SectionHeaderStyle}" />
+          <ItemsControl ItemsSource="{x:Bind ViewModel.Lights, Mode=OneWay}" Style="{StaticResource ListStyle}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:LightItemViewModel">
+                <Grid Style="{StaticResource RowStyle}">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                  </Grid.RowDefinitions>
+                  <Grid Width="28" Height="28" VerticalAlignment="Center">
+                    <Ellipse Opacity="0.28">
+                      <Ellipse.Fill>
+                        <SolidColorBrush Color="{x:Bind Color, Mode=OneWay}" />
+                      </Ellipse.Fill>
+                    </Ellipse>
+                    <Ellipse Width="12" Height="12">
+                      <Ellipse.Fill>
+                        <SolidColorBrush Color="{x:Bind Color, Mode=OneWay}" />
+                      </Ellipse.Fill>
+                    </Ellipse>
+                  </Grid>
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="{x:Bind Name, Mode=OneWay}" Style="{StaticResource RowTitleStyle}" />
+                    <TextBlock Text="{x:Bind StateText, Mode=OneWay}" Style="{StaticResource RowStateStyle}" />
+                  </StackPanel>
+                  <ToggleSwitch Grid.Column="2"
+                                MinWidth="0"
+                                OnContent="" OffContent=""
+                                AutomationProperties.Name="{x:Bind EntityId}"
+                                IsEnabled="{x:Bind IsInteractive, Mode=OneWay}"
+                                IsOn="{x:Bind IsOn, Mode=TwoWay}" />
+                  <Slider Grid.Row="1" Grid.ColumnSpan="3"
+                          Minimum="1" Maximum="100"
+                          AutomationProperties.Name="{x:Bind Name, Mode=OneWay}"
+                          Visibility="{x:Bind IsOn, Mode=OneWay}"
+                          IsEnabled="{x:Bind IsInteractive, Mode=OneWay}"
+                          Value="{x:Bind Brightness, Mode=TwoWay}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+
+        <!-- Climate -->
+        <StackPanel Visibility="{x:Bind ViewModel.HasClimates, Mode=OneWay, FallbackValue=Collapsed}">
+          <TextBlock Text="CLIMATE" Style="{StaticResource SectionHeaderStyle}" />
+          <ItemsControl ItemsSource="{x:Bind ViewModel.Climates, Mode=OneWay}" Style="{StaticResource ListStyle}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ClimateItemViewModel">
+                <Grid Style="{StaticResource RowStyle}">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{x:Bind Name, Mode=OneWay}" Style="{StaticResource RowTitleStyle}" />
+                    <TextBlock Text="{x:Bind StateText, Mode=OneWay}" Style="{StaticResource RowStateStyle}" />
+                    <TextBlock Text="{x:Bind CurrentText, Mode=OneWay}" FontSize="30" FontWeight="Light" Margin="0,4,0,0" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"
+                              Visibility="{x:Bind HasTarget, Mode=OneWay}">
+                    <Button Style="{StaticResource IconButtonStyle}" AutomationProperties.Name="Lower target"
+                            IsEnabled="{x:Bind IsInteractive, Mode=OneWay}" Command="{x:Bind DecreaseCommand}">
+                      <FontIcon Glyph="&#xE738;" FontSize="12" />
+                    </Button>
+                    <StackPanel VerticalAlignment="Center" MinWidth="52">
+                      <TextBlock Text="target" FontSize="10" HorizontalAlignment="Center" Foreground="{ThemeResource AfterglowMutedBrush}" />
+                      <TextBlock Text="{x:Bind TargetText, Mode=OneWay}" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                    </StackPanel>
+                    <Button Style="{StaticResource IconButtonStyle}" AutomationProperties.Name="Raise target"
+                            IsEnabled="{x:Bind IsInteractive, Mode=OneWay}" Command="{x:Bind IncreaseCommand}">
+                      <FontIcon Glyph="&#xE710;" FontSize="12" />
+                    </Button>
+                  </StackPanel>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+
+        <!-- Media -->
+        <StackPanel Visibility="{x:Bind ViewModel.HasMedia, Mode=OneWay, FallbackValue=Collapsed}">
+          <TextBlock Text="MEDIA" Style="{StaticResource SectionHeaderStyle}" />
+          <ItemsControl ItemsSource="{x:Bind ViewModel.Media, Mode=OneWay}" Style="{StaticResource ListStyle}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:MediaItemViewModel">
+                <Grid Style="{StaticResource RowStyle}">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{x:Bind Name, Mode=OneWay}" Style="{StaticResource RowTitleStyle}" />
+                    <TextBlock Text="{x:Bind Title, Mode=OneWay}" Style="{StaticResource RowStateStyle}" />
+                  </StackPanel>
+                  <Button Grid.Column="1" Style="{StaticResource IconButtonStyle}"
+                          AutomationProperties.Name="{x:Bind Name, Mode=OneWay}"
+                          IsEnabled="{x:Bind IsInteractive, Mode=OneWay}"
+                          Command="{x:Bind PlayPauseCommand}">
+                    <FontIcon Glyph="{x:Bind PlayPauseGlyph, Mode=OneWay}" FontSize="14" />
+                  </Button>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+
+        <!-- Doors, windows, covers, locks -->
+        <StackPanel Visibility="{x:Bind ViewModel.HasOpenings, Mode=OneWay, FallbackValue=Collapsed}">
+          <TextBlock Text="OPENINGS" Style="{StaticResource SectionHeaderStyle}" />
+          <ItemsControl ItemsSource="{x:Bind ViewModel.Openings, Mode=OneWay}" Style="{StaticResource ListStyle}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:CoverItemViewModel">
+                <Grid Style="{StaticResource RowStyle}">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                  </Grid.RowDefinitions>
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{x:Bind Name, Mode=OneWay}" Style="{StaticResource RowTitleStyle}" />
+                    <TextBlock Text="{x:Bind StateText, Mode=OneWay}" Style="{StaticResource RowStateStyle}" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" Visibility="{x:Bind IsCover}">
+                    <Button Style="{StaticResource IconButtonStyle}" AutomationProperties.Name="Open"
+                            IsEnabled="{x:Bind IsInteractive, Mode=OneWay}" Command="{x:Bind OpenCommand}">
+                      <FontIcon Glyph="&#xE70E;" FontSize="12" />
+                    </Button>
+                    <Button Style="{StaticResource IconButtonStyle}" AutomationProperties.Name="Close"
+                            IsEnabled="{x:Bind IsInteractive, Mode=OneWay}" Command="{x:Bind CloseCommand}">
+                      <FontIcon Glyph="&#xE70D;" FontSize="12" />
+                    </Button>
+                  </StackPanel>
+                  <Slider Grid.Row="1" Grid.ColumnSpan="2" Minimum="0" Maximum="100"
+                          AutomationProperties.Name="{x:Bind Name, Mode=OneWay}"
+                          Visibility="{x:Bind HasPosition, Mode=OneWay}"
+                          IsEnabled="{x:Bind IsInteractive, Mode=OneWay}"
+                          Value="{x:Bind Position, Mode=TwoWay}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+
+        <!-- Switches and fans -->
+        <StackPanel Visibility="{x:Bind ViewModel.HasSwitches, Mode=OneWay, FallbackValue=Collapsed}">
+          <TextBlock Text="SWITCHES" Style="{StaticResource SectionHeaderStyle}" />
+          <ItemsControl ItemsSource="{x:Bind ViewModel.Switches, Mode=OneWay}" Style="{StaticResource ListStyle}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:SwitchItemViewModel">
+                <Grid Style="{StaticResource RowStyle}">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{x:Bind Name, Mode=OneWay}" Style="{StaticResource RowTitleStyle}" />
+                    <TextBlock Text="{x:Bind StateText, Mode=OneWay}" Style="{StaticResource RowStateStyle}" />
+                  </StackPanel>
+                  <ToggleSwitch Grid.Column="1" MinWidth="0" OnContent="" OffContent=""
+                                AutomationProperties.Name="{x:Bind EntityId}"
+                                IsEnabled="{x:Bind IsInteractive, Mode=OneWay}"
+                                IsOn="{x:Bind IsOn, Mode=TwoWay}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+
+        <!-- Sensors -->
+        <StackPanel Visibility="{x:Bind ViewModel.HasSensors, Mode=OneWay, FallbackValue=Collapsed}">
+          <TextBlock Text="SENSORS" Style="{StaticResource SectionHeaderStyle}" />
+          <ItemsControl ItemsSource="{x:Bind ViewModel.Sensors, Mode=OneWay}" Style="{StaticResource ListStyle}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:SensorItemViewModel">
+                <Grid Style="{StaticResource RowStyle}">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                  </Grid.RowDefinitions>
+                  <TextBlock Text="{x:Bind Name, Mode=OneWay}" Style="{StaticResource RowTitleStyle}" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Text="{x:Bind StateText, Mode=OneWay}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+                  <controls:Sparkline Grid.Row="1" Grid.ColumnSpan="2" Height="30"
+                                      Visibility="{x:Bind IsNumeric}"
+                                      Points="{x:Bind Points, Mode=OneWay}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+
+    <!-- Footer: scoped bulk action -->
+    <Grid x:Name="Footer" Grid.Row="2" Padding="16,10,16,16"
+          BorderBrush="{ThemeResource AfterglowStrokeBrush}" BorderThickness="0,1,0,0">
+      <controls:HoldToConfirmButton x:Name="RoomOff"
+                                    Style="{StaticResource HoldButtonStyle}"
+                                    AutomationProperties.AutomationId="RoomOff"
+                                    AutomationProperties.Name="{x:Bind ViewModel.RoomOffLabel, Mode=OneWay, FallbackValue='Turn off lights'}"
+                                    IsEnabled="{x:Bind ViewModel.CanTurnOff, Mode=OneWay, FallbackValue=False}"
+                                    ConfirmCommand="{x:Bind ViewModel.TurnOffLightsCommand, Mode=OneWay}">
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <FontIcon Glyph="&#xE7E8;" FontSize="16" VerticalAlignment="Center" />
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="{x:Bind ViewModel.RoomOffLabel, Mode=OneWay, FallbackValue='Turn off lights'}" FontSize="14" FontWeight="SemiBold" />
+            <TextBlock Text="Press and hold" FontSize="11" Opacity="0.65" />
+          </StackPanel>
+        </StackPanel>
+      </controls:HoldToConfirmButton>
+    </Grid>
+  </Grid>
+</UserControl>

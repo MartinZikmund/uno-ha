@@ -1,0 +1,64 @@
+<UserControl x:Class="Afterglow.Controls.RoomTile"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:Afterglow.Controls">
+  <UserControl.Resources>
+    <Style x:Key="GlyphChipStyle" TargetType="Border">
+      <Setter Property="Background" Value="{ThemeResource AfterglowChipBrush}" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Padding" Value="7,3" />
+      <Setter Property="Height" Value="22" />
+    </Style>
+  </UserControl.Resources>
+
+  <Grid>
+    <local:GlowCanvas x:Name="Glow" />
+    <Grid x:Name="Body" Padding="16,14,14,12">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" />
+        <RowDefinition Height="Auto" />
+      </Grid.RowDefinitions>
+
+      <Grid ColumnSpacing="8">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <TextBlock x:Name="NameText" Text="–" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxLines="1" />
+        <FontIcon x:Name="AlertIcon" Grid.Column="1" Glyph="&#xE7BA;" FontSize="14" Foreground="{StaticResource AfterglowAlertBrush}" Visibility="Collapsed" />
+      </Grid>
+
+      <TextBlock x:Name="SubtitleText" Grid.Row="1" Text="–" FontSize="12" Opacity="0.72" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" MaxLines="1" />
+
+      <Grid Grid.Row="3" ColumnSpacing="6">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <TextBlock x:Name="TemperatureText" Text="–" FontSize="34" FontWeight="Light" VerticalAlignment="Bottom" Margin="0,0,0,-4" />
+        <StackPanel x:Name="Glyphs" Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Bottom">
+          <Border x:Name="LightsChip" Style="{StaticResource GlyphChipStyle}" Visibility="Collapsed">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <FontIcon Glyph="&#xEA80;" FontSize="12" />
+              <TextBlock x:Name="LightsCount" Text="0" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </StackPanel>
+          </Border>
+          <Border x:Name="OpenChip" Style="{StaticResource GlyphChipStyle}" Visibility="Collapsed">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <FontIcon Glyph="&#xE785;" FontSize="12" />
+              <TextBlock x:Name="OpenCount" Text="0" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </StackPanel>
+          </Border>
+          <Border x:Name="MotionChip" Style="{StaticResource GlyphChipStyle}" Visibility="Collapsed">
+            <FontIcon Glyph="&#xE805;" FontSize="12" />
+          </Border>
+          <Border x:Name="PlayingChip" Style="{StaticResource GlyphChipStyle}" Visibility="Collapsed">
+            <FontIcon Glyph="&#xE8D6;" FontSize="12" />
+          </Border>
+        </StackPanel>
+      </Grid>
+    </Grid>
+  </Grid>
+</UserControl>

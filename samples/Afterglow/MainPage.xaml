@@ -1,0 +1,219 @@
+<Page x:Class="Afterglow.MainPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:controls="using:Afterglow.Controls"
+      xmlns:views="using:Afterglow.Views"
+      xmlns:vm="using:Afterglow.ViewModels"
+      Background="{ThemeResource AfterglowPageBrush}">
+
+  <Grid x:Name="LayoutRoot" Padding="24,20,24,20" RowSpacing="14">
+    <VisualStateManager.VisualStateGroups>
+      <VisualStateGroup x:Name="LayoutStates" CurrentStateChanged="OnLayoutStateChanged">
+        <VisualState x:Name="Wide">
+          <VisualState.StateTriggers>
+            <AdaptiveTrigger MinWindowWidth="640" />
+          </VisualState.StateTriggers>
+        </VisualState>
+        <VisualState x:Name="Narrow">
+          <VisualState.StateTriggers>
+            <AdaptiveTrigger MinWindowWidth="0" />
+          </VisualState.StateTriggers>
+          <VisualState.Setters>
+            <Setter Target="LayoutRoot.Padding" Value="12,10,12,10" />
+            <Setter Target="LayoutRoot.RowSpacing" Value="8" />
+            <Setter Target="SummaryText.FontSize" Value="14" />
+            <Setter Target="SummaryText.MaxLines" Value="2" />
+            <Setter Target="DateText.Visibility" Value="Collapsed" />
+            <Setter Target="TimelineCard.Height" Value="40" />
+            <Setter Target="TimelineCard.Padding" Value="8,6" />
+            <Setter Target="TimelineCard.CornerRadius" Value="12" />
+            <Setter Target="PlayButton.Visibility" Value="Collapsed" />
+            <Setter Target="LiveButtonText.Visibility" Value="Collapsed" />
+            <Setter Target="TimelineControls.Spacing" Value="0" />
+            <Setter Target="Scrim.Visibility" Value="Collapsed" />
+            <Setter Target="InsightsScroller.Margin" Value="0" />
+          </VisualState.Setters>
+        </VisualState>
+      </VisualStateGroup>
+    </VisualStateManager.VisualStateGroups>
+
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <!-- Header: one-sentence summary + live/rewind badge -->
+    <Grid ColumnSpacing="12">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <StackPanel Spacing="2" VerticalAlignment="Center">
+        <TextBlock x:Name="DateText"
+                   AutomationProperties.AutomationId="DateText"
+                   Text="{x:Bind ViewModel.DateText, Mode=OneWay}"
+                   FontSize="12" FontWeight="SemiBold" CharacterSpacing="80"
+                   Foreground="{ThemeResource AfterglowMutedBrush}" />
+        <TextBlock x:Name="SummaryText"
+                   AutomationProperties.AutomationId="Summary"
+                   Text="{x:Bind ViewModel.Summary, Mode=OneWay}"
+                   FontSize="22" FontWeight="SemiBold"
+                   TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+      </StackPanel>
+      <Border x:Name="ModeBadgeHost"
+              Grid.Column="1"
+              VerticalAlignment="Top"
+              Padding="10,5,12,5"
+              CornerRadius="14"
+              Background="{ThemeResource AfterglowChipBrush}">
+        <StackPanel Orientation="Horizontal" Spacing="7">
+          <Ellipse x:Name="ModeDot" Width="8" Height="8" Fill="{StaticResource AfterglowLiveBrush}" VerticalAlignment="Center" />
+          <TextBlock x:Name="ModeBadge"
+                     AutomationProperties.AutomationId="ModeBadge"
+                     Text="{x:Bind ViewModel.Timeline.ModeText, Mode=OneWay}"
+                     FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+        </StackPanel>
+      </Border>
+    </Grid>
+
+    <!-- Attention chips -->
+    <ScrollViewer x:Name="InsightsScroller"
+                  Grid.Row="1"
+                  HorizontalScrollBarVisibility="Hidden" HorizontalScrollMode="Auto"
+                  VerticalScrollBarVisibility="Disabled" VerticalScrollMode="Disabled"
+                  Visibility="{x:Bind ViewModel.HasInsights, Mode=OneWay}">
+      <ItemsRepeater ItemsSource="{x:Bind ViewModel.Insights}" AutomationProperties.AutomationId="Insights">
+        <ItemsRepeater.Layout>
+          <StackLayout Orientation="Horizontal" Spacing="8" />
+        </ItemsRepeater.Layout>
+        <ItemsRepeater.ItemTemplate>
+          <DataTemplate x:DataType="vm:InsightViewModel">
+            <Grid CornerRadius="16" Background="{ThemeResource AfterglowChipBrush}" ColumnSpacing="0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <Button Background="Transparent" BorderThickness="0" Padding="12,6" CornerRadius="16"
+                      AutomationProperties.Name="{x:Bind Text}"
+                      Command="{x:Bind OpenCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <FontIcon Glyph="{x:Bind Glyph}" FontSize="13" Foreground="{StaticResource AfterglowRewindBrush}" />
+                  <TextBlock Text="{x:Bind Text}" FontSize="13" />
+                </StackPanel>
+              </Button>
+              <Button Grid.Column="1" Padding="10,6" Margin="0,0,2,0" CornerRadius="14"
+                      Background="{ThemeResource AfterglowChipBrush}" BorderThickness="0"
+                      AutomationProperties.Name="Turn off"
+                      Visibility="{x:Bind CanTurnOff}"
+                      Command="{x:Bind TurnOffCommand}">
+                <TextBlock Text="Turn off" FontSize="12" FontWeight="SemiBold" />
+              </Button>
+            </Grid>
+          </DataTemplate>
+        </ItemsRepeater.ItemTemplate>
+      </ItemsRepeater>
+    </ScrollViewer>
+
+    <!-- Rooms + detail -->
+    <Grid x:Name="Body" Grid.Row="2">
+      <ScrollViewer x:Name="RoomsScroller" VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled">
+        <ItemsRepeater x:Name="RoomsRepeater"
+                       AutomationProperties.AutomationId="RoomsGrid"
+                       ItemsSource="{x:Bind ViewModel.Rooms}"
+                       ElementPrepared="OnRoomPrepared">
+          <ItemsRepeater.Layout>
+            <UniformGridLayout x:Name="RoomsLayout"
+                               MinItemWidth="220" MinItemHeight="150"
+                               MinColumnSpacing="12" MinRowSpacing="12"
+                               ItemsStretch="Fill" />
+          </ItemsRepeater.Layout>
+          <ItemsRepeater.ItemTemplate>
+            <DataTemplate x:DataType="vm:RoomViewModel">
+              <Button Style="{StaticResource TileButtonStyle}"
+                      AutomationProperties.AutomationId="{x:Bind AutomationId}"
+                      AutomationProperties.Name="{x:Bind Description, Mode=OneWay}"
+                      Click="OnRoomClick">
+                <controls:RoomTile Room="{x:Bind}" />
+              </Button>
+            </DataTemplate>
+          </ItemsRepeater.ItemTemplate>
+        </ItemsRepeater>
+      </ScrollViewer>
+
+      <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10" MaxWidth="320"
+                  Visibility="{x:Bind ViewModel.HasEmptyMessage, Mode=OneWay}">
+        <FontIcon Glyph="&#xE80F;" FontSize="28" Foreground="{ThemeResource AfterglowMutedBrush}" />
+        <TextBlock AutomationProperties.AutomationId="EmptyState"
+                   Text="{x:Bind ViewModel.EmptyMessage, Mode=OneWay}"
+                   TextWrapping="Wrap" TextAlignment="Center"
+                   Foreground="{ThemeResource AfterglowMutedBrush}" />
+      </StackPanel>
+
+      <ProgressRing IsActive="{x:Bind ViewModel.IsLoading, Mode=OneWay}" Width="32" Height="32" />
+
+      <Border x:Name="Scrim"
+              Background="{ThemeResource AfterglowScrimBrush}"
+              CornerRadius="16"
+              Opacity="0"
+              IsHitTestVisible="False"
+              Tapped="OnScrimTapped" />
+
+      <views:RoomDetailView x:Name="DetailHost"
+                            AutomationProperties.AutomationId="RoomDetail"
+                            Width="380"
+                            Margin="16,0,0,0"
+                            HorizontalAlignment="Right"
+                            Visibility="Collapsed"
+                            ViewModel="{x:Bind ViewModel.Detail, Mode=OneWay}"
+                            CloseRequested="OnDetailCloseRequested">
+        <views:RoomDetailView.RenderTransform>
+          <TranslateTransform x:Name="DetailSlide" />
+        </views:RoomDetailView.RenderTransform>
+      </views:RoomDetailView>
+    </Grid>
+
+    <!-- Timeline -->
+    <Border x:Name="TimelineCard"
+            Grid.Row="3"
+            Height="168"
+            Padding="14,12,16,12"
+            CornerRadius="18"
+            Background="{ThemeResource AfterglowSurfaceBrush}"
+            BorderBrush="{ThemeResource AfterglowStrokeBrush}"
+            BorderThickness="1"
+            Visibility="{x:Bind ViewModel.ShowTimeline}">
+      <Grid ColumnSpacing="12">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <StackPanel x:Name="TimelineControls" Spacing="8" VerticalAlignment="Center">
+          <Button x:Name="PlayButton"
+                  Style="{StaticResource IconButtonStyle}"
+                  Width="44" Height="44" CornerRadius="22"
+                  AutomationProperties.AutomationId="PlayButton"
+                  AutomationProperties.Name="{x:Bind ViewModel.Timeline.PlayLabel, Mode=OneWay}"
+                  IsEnabled="{x:Bind ViewModel.Timeline.IsHistoryLoaded, Mode=OneWay}"
+                  Command="{x:Bind ViewModel.Timeline.PlayPauseCommand}">
+            <FontIcon Glyph="{x:Bind ViewModel.Timeline.PlayGlyph, Mode=OneWay}" FontSize="16" />
+          </Button>
+          <Button x:Name="LiveButton"
+                  Style="{StaticResource IconButtonStyle}"
+                  Padding="10,6"
+                  AutomationProperties.AutomationId="LiveButton"
+                  AutomationProperties.Name="Back to live"
+                  IsEnabled="{x:Bind ViewModel.Timeline.IsRewinding, Mode=OneWay}"
+                  Command="{x:Bind ViewModel.Timeline.GoLiveCommand}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Ellipse Width="7" Height="7" Fill="{StaticResource AfterglowLiveBrush}" VerticalAlignment="Center" />
+              <TextBlock x:Name="LiveButtonText" Text="Live" FontSize="12" FontWeight="SemiBold" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+        <controls:TimelineRibbon x:Name="Ribbon" Grid.Column="1" Timeline="{x:Bind ViewModel.Timeline}" />
+      </Grid>
+    </Border>
+  </Grid>
+</Page>

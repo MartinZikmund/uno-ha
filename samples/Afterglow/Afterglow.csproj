@@ -1,0 +1,33 @@
+<Project Sdk="Uno.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net10.0-browserwasm</TargetFrameworks>
+    <OutputType>Exe</OutputType>
+    <UnoSingleProject>true</UnoSingleProject>
+
+    <ApplicationTitle>Afterglow</ApplicationTitle>
+    <ApplicationId>dev.mzikmund.unoha.afterglow</ApplicationId>
+    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationPublisher>uno-ha samples</ApplicationPublisher>
+    <Description>A living portrait of your home with a 24 hour rewind, hosted in Home Assistant.</Description>
+
+    <UnoFeatures>
+      Mvvm;
+      SkiaRenderer;
+    </UnoFeatures>
+
+    <!-- uno_ha: how the app shows up in Home Assistant -->
+    <HaAppName>afterglow</HaAppName>
+    <HaAppIcon>mdi:home-clock</HaAppIcon>
+    <HaCardHeight>460px</HaCardHeight>
+    <UserSecretsId>uno-ha-samples</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\MZikmund.HomeAssistant.Uno\MZikmund.HomeAssistant.Uno.csproj" />
+  </ItemGroup>
+
+  <!-- In-repo stand-in for the MZikmund.HomeAssistant.Uno.Build package -->
+  <Import Project="..\..\src\MZikmund.HomeAssistant.Uno.Build\build\MZikmund.HomeAssistant.Uno.Build.props" />
+  <Import Project="..\..\src\MZikmund.HomeAssistant.Uno.Build\build\MZikmund.HomeAssistant.Uno.Build.targets" />
+</Project>
