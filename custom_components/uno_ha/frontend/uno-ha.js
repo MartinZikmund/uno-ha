@@ -64,6 +64,7 @@ class UnoAppFrame extends HTMLElement {
     iframe.setAttribute("allow", "fullscreen; clipboard-read; clipboard-write");
     iframe.unoHaHost = this._createHost();
     iframe.src = appUrl;
+    this._toolbar = undefined;
     this.shadowRoot.innerHTML = `<style>:host{display:block}${styles}iframe{border:0;width:100%;height:100%;display:block;background:transparent}</style>`;
     const container = this.wrapInCard ? document.createElement("ha-card") : this.shadowRoot;
     if (container !== this.shadowRoot) {
@@ -129,12 +130,48 @@ class UnoAppPanel extends UnoAppFrame {
     return this._panel?.config ?? {};
   }
 
-  set panel(panel) {
-    this._panel = panel;
-    this._mount(panel.config.url, ":host{height:100%}");
+  set hass(hass) {
+    super.hass = hass;
+    if (this._menuButton) {
+      this._menuButton.hass = hass;
+    }
   }
 
-  set narrow(_) {}
+  get hass() {
+    return super.hass;
+  }
+
+  set panel(panel) {
+    this._panel = panel;
+    this._mount(
+      panel.config.url,
+      ":host{height:100dvh;display:flex;flex-direction:column}" +
+        ".toolbar{display:none;align-items:center;height:56px;padding:0 4px;box-sizing:border-box;" +
+        "background:var(--app-header-background-color,var(--primary-color));color:var(--app-header-text-color,#fff);" +
+        "font-size:20px;flex:none}" +
+        ":host([narrow]) .toolbar{display:flex}iframe{flex:1;height:auto;min-height:0}",
+    );
+    if (!this._toolbar) {
+      // HA does not draw a header for custom panels; on narrow screens the sidebar toggle is ours to show.
+      this._toolbar = document.createElement("div");
+      this._toolbar.className = "toolbar";
+      this._menuButton = document.createElement("ha-menu-button");
+      this._menuButton.hass = this.hass;
+      const title = document.createElement("div");
+      title.textContent = panel.title ?? "";
+      title.style.marginLeft = "12px";
+      this._toolbar.append(this._menuButton, title);
+      this.shadowRoot.insertBefore(this._toolbar, this._iframe);
+    }
+  }
+
+  set narrow(narrow) {
+    this.toggleAttribute("narrow", !!narrow);
+    if (this._menuButton) {
+      this._menuButton.narrow = !!narrow;
+    }
+  }
+
   set route(_) {}
 }
 
@@ -166,8 +203,39 @@ class UnoAppCard extends UnoAppFrame {
       throw new Error("uno-app-card: set `app` to the name of an installed app");
     }
     this._config = config;
+    this._verified = undefined;
+    this.style.height = "";
     const height = config.height ?? "400px";
     this._mount(`${APPS_URL}/${config.app}/`, `:host{height:${cssValue(height)}}ha-card{height:100%;overflow:hidden}`);
+  }
+
+  set hass(hass) {
+    super.hass = hass;
+    this._verifyApp();
+  }
+
+  get hass() {
+    return super.hass;
+  }
+
+  async _verifyApp() {
+    const app = this._config?.app;
+    if (!this.hass || !app || this._verified === app) {
+      return;
+    }
+    this._verified = app;
+    const apps = await this.hass.callWS({ type: "uno_ha/apps" }).catch(() => null);
+    if (apps && !apps.some((a) => a.name === app) && this._config?.app === app) {
+      // Without this the HA service worker would show its own UI in the iframe.
+      this._iframe?.remove();
+      this._iframe = undefined;
+      const card = this.shadowRoot.querySelector("ha-card") ?? this.shadowRoot;
+      const alert = document.createElement("ha-alert");
+      alert.setAttribute("alert-type", "error");
+      alert.textContent = `Uno app "${app}" is not installed.`;
+      card.replaceChildren(alert);
+      this.style.height = "auto";
+    }
   }
 
   getCardSize() {
