@@ -13,6 +13,6 @@
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/MartinZikmund/uno-ha</PackageProjectUrl>
     <RepositoryUrl>https://github.com/MartinZikmund/uno-ha</RepositoryUrl>
-    <Version>0.1.0-preview.1</Version>
+    <Version>0.2.0-preview.1</Version>
   </PropertyGroup>
 </Project>
