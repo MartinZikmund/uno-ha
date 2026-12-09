@@ -1,0 +1,35 @@
+# .NET
+bin/
+obj/
+*.user
+*.binlog
+.vs/
+.idea/
+artifacts/
+*.nupkg
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+
+# Node / Playwright
+node_modules/
+test-results/
+playwright-report/
+
+# Dev Home Assistant runtime state (only the tracked seed config is committed)
+dev/config/*
+!dev/config/configuration.yaml
+!dev/config/automations.yaml
+!dev/config/scripts.yaml
+!dev/config/scenes.yaml
+dev/.secrets/
+dev/apps/
+
+# Local-only settings (real instance connection info, allow-lists)
+*.local.json
+.env
+.env.*
+.mcp.json

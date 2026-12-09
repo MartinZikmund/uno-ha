@@ -1,0 +1,10 @@
+- id: uno_ha_test_toggle_ceiling
+  alias: "Test: toggle ceiling lights"
+  description: Triggered by e2e tests through the uno_ha SDK.
+  triggers: []
+  conditions: []
+  actions:
+    - action: light.toggle
+      target:
+        entity_id: light.ceiling_lights
+  mode: single

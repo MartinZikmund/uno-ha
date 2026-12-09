@@ -1,0 +1,16 @@
+# Throwaway Home Assistant for development and e2e tests.
+# Start with: dev/scripts/up.ps1 (or docker compose -f dev/docker-compose.yml up -d, then node dev/scripts/onboard.mjs)
+name: uno-ha-dev
+
+services:
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:stable
+    container_name: uno-ha-dev
+    restart: unless-stopped
+    ports:
+      - "8123:8123"
+    environment:
+      - TZ=Etc/UTC
+    volumes:
+      - ./config:/config
+      - ../custom_components/uno_ha:/config/custom_components/uno_ha:ro

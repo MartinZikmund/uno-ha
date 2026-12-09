@@ -1,0 +1,13 @@
+# Dev-only Home Assistant config. Everything here is fake (demo integration).
+default_config:
+
+demo:
+
+logger:
+  default: warning
+  logs:
+    custom_components.uno_ha: debug
+
+automation: !include automations.yaml
+script: !include scripts.yaml
+scene: !include scenes.yaml
