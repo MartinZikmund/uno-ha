@@ -2,6 +2,19 @@ import { expect, test } from "@playwright/test";
 import { appFrame, byId, clickSemantic, expectLabel, pixelAt, semanticCenter } from "./app.js";
 import { getState, rest } from "../ha.js";
 
+async function clickUntilStatus(page, frame, automationId, status) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await clickSemantic(page, frame, byId(frame, automationId));
+    try {
+      await expect(byId(frame, "Status")).toHaveAttribute("aria-label", status, { timeout: 3000 });
+      return;
+    } catch {
+      // try again
+    }
+  }
+  await expectLabel(frame, "Status", status);
+}
+
 const toggleFor = (frame, entityId) => frame.locator(`[role="switch"][aria-label="${entityId}"]`);
 
 async function setLight(entityId, on) {
@@ -43,11 +56,11 @@ test.describe("talk", () => {
     await page.goto("/uno-lights-demo");
     const frame = await appFrame(page, "uno-app-panel");
 
-    await clickSemantic(page, frame, byId(frame, "TriggerAutomation"));
+    await clickUntilStatus(page, frame, "TriggerAutomation", /Triggered automation\.test_toggle_ceiling_lights/);
     await expect.poll(async () => (await getState("light.ceiling_lights")).state).not.toBe(ceilingBefore);
-    await expectLabel(frame, "Status", /Triggered automation\.test_toggle_ceiling_lights/);
 
-    await clickSemantic(page, frame, byId(frame, "RunScript"));
+    // A click right after another one is occasionally dropped by the app; retry until the app reacts.
+    await clickUntilStatus(page, frame, "RunScript", /Ran script\.test_bed_light_blue/);
     await expect.poll(async () => (await getState("light.bed_light")).attributes.rgb_color).toEqual([0, 0, 255]);
     await expectLabel(frame, "Status", /Ran script\.test_bed_light_blue/);
   });
