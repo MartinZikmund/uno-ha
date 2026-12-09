@@ -16,7 +16,28 @@ Inside Home Assistant the app talks to HA through the frontend's existing, alrea
 | `custom_components/uno_ha` | Home Assistant integration. Serves app bundles from `<config>/uno_ha/<app>/`, registers a sidebar panel per app and the `custom:uno-app-card` card, and has an admin-only upload endpoint. |
 | `MZikmund.HomeAssistant.Uno` | .NET library for your app: `IHomeAssistant` with live states, actions, events, raw websocket messages, host context and theme following. |
 | `MZikmund.HomeAssistant.Uno.Build` | MSBuild targets: writes the app manifest on publish and deploys with `dotnet publish -p:HaDeploy=true`. |
-| `samples/` | `LightsDemo` and `HouseStatus`, two small MVVM apps. |
+| `samples/` | `LightsDemo` and `HouseStatus`, two small MVVM apps, and `Afterglow`, a showcase (below). |
+
+### Afterglow
+
+`samples/Afterglow` is a living portrait of your home: every room is a tile lit in the blended color and brightness of its lights (Skia, `SKCanvasElement`), with a one-line summary, attention chips (something open while heating, a light left on, a leak) and a room drawer with scoped controls. Bulk "turn off this room" is hold-to-confirm and only touches that room's lights. Drag the timeline at the bottom to rewind the whole house through the last 24 hours; Play replays the day at an hour per second.
+
+As a card:
+
+```yaml
+type: custom:uno-app-card
+app: afterglow
+height: 460px
+area: Kitchen                # one room: opens straight into it
+areas: [Kitchen, Bedroom]    # or an include list (name or area_id)
+exclude_areas: [Garage]
+hours: 24                    # rewind window, 1-72
+timeline: true
+readonly: false              # true = wall display, no actions
+columns: 2
+```
+
+Rooms come from the area registry (entity area, else device area, else "Other"); history from the recorder.
 
 ## Install the integration
 
