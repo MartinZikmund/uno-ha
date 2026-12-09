@@ -71,6 +71,10 @@ Optional MSBuild properties (all have defaults):
 <HaCardHeight>400px</HaCardHeight>
 ```
 
+### Renderer
+
+Samples use Uno's default **Skia** renderer. Uno's **WebGPU** backend (experimental) also works inside Home Assistant: add `WebGpu` to `UnoFeatures` and register `WebGpuBackend` before `SkiaBackend` on the host builder (Skia stays as the fallback). It costs roughly 11 MB more (brotli) per app, so it is opt-in.
+
 ## Deploy
 
 **A. Copy the folder.** `dotnet publish -c Release` and copy `bin/Release/net10.0-browserwasm/publish/wwwroot` to `<config>/uno_ha/<app>/` (Samba, SSH, ...). Reload the integration.
@@ -99,7 +103,7 @@ height: 420px
 `HomeAssistant.InitializeAsync` picks a transport automatically:
 
 1. inside an `uno_ha` panel or card: the HA frontend's connection,
-2. otherwise a direct websocket using `HomeAssistantOptions.Url`/`AccessToken` (or `UNO_HA_URL`/`UNO_HA_TOKEN` on desktop),
+2. otherwise a direct websocket using `HomeAssistantOptions.Url`/`AccessToken`. With the Build package, **Debug** builds pick up the same user-secrets / `UNO_HA_URL` / `UNO_HA_TOKEN` used for deploying and write them to `uno-ha.dev.json` next to the app, so `dotnet run` just works against your HA. That file never goes into a publish, and `HaDeploy` refuses to upload one. Set `HaDevConnection=false` to turn it off.
 3. otherwise, with `FallBackToMock`, an in-memory demo house (`MockHassTransport`), handy for design work and tests.
 
 ## Security notes
@@ -114,7 +118,7 @@ height: 420px
 node dev/scripts/onboard.mjs            # throwaway Docker HA on :8123 with random credentials (dev/.secrets, git-ignored)
 sh tests/python/run.sh                  # integration tests (pytest, Python 3.14 in Docker)
 dotnet test tests/MZikmund.HomeAssistant.Uno.Tests   # library tests (mock + live Docker HA)
-cd tests/e2e && npm ci && npx playwright test        # panel/card e2e against the Docker HA
+cd tests/e2e && npm ci && npx playwright test        # panel/card/theme/deploy e2e against the Docker HA
 ```
 
 The pre-commit hook (`git config core.hooksPath .githooks`) runs [gitleaks](https://github.com/gitleaks/gitleaks).
