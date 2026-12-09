@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <IsPackable>true</IsPackable>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <DevelopmentDependency>true</DevelopmentDependency>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <PackageId>MZikmund.HomeAssistant.Uno.Build</PackageId>
+    <Description>MSBuild targets that prepare an Uno Platform WebAssembly app for the uno_ha Home Assistant integration and deploy it with dotnet publish -p:HaDeploy=true.</Description>
+    <PackageTags>home-assistant;uno-platform;webassembly;msbuild</PackageTags>
+    <NoWarn>$(NoWarn);NU5128</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="build\*" Pack="true" PackagePath="build\;buildTransitive\" />
+  </ItemGroup>
+</Project>

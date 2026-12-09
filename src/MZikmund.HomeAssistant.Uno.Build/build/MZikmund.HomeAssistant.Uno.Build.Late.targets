@@ -1,0 +1,141 @@
+<Project>
+  <!--
+    The .NET WebAssembly SDK and Uno.Wasm.Bootstrap keep rewriting the publish folder after Publish
+    (nested relink, dotnet.js fingerprint in uno-config.js / index.html). Package import order decides
+    which AfterTargets="Publish" target runs first, so we pull theirs in explicitly instead.
+    Override HaAfterPublishTargets if a future bootstrapper renames them.
+  -->
+  <PropertyGroup>
+    <HaAfterPublishTargets Condition="'$(HaAfterPublishTargets)' == ''">WasmTriggerPublishApp;_UnoUpdateDotnetJsFingerprintPublishOutput;_UnoGeneratePreloadLinksPublishOutput;_UnoPatchWebGLNativeJsForMaxMemoryPublishOutput;_UnoPublishWebWorkerFramework</HaAfterPublishTargets>
+  </PropertyGroup>
+
+  <Import Project="$(_HaPreviousCustomAfterMicrosoftCommonTargets)"
+          Condition="'$(_HaPreviousCustomAfterMicrosoftCommonTargets)' != '' and Exists('$(_HaPreviousCustomAfterMicrosoftCommonTargets)')" />
+
+  <!-- uno-ha.json tells the integration how to show the app; written on every browser publish so a manual copy works too. -->
+  <Target Name="HaWriteAppManifest"
+          AfterTargets="Publish"
+          DependsOnTargets="$(HaAfterPublishTargets)"
+          Condition="'$(TargetFramework)' != '' and $(TargetFramework.Contains('browserwasm')) and '$(WasmBuildingForNestedPublish)' != 'true'">
+    <PropertyGroup>
+      <_HaWwwroot>$([System.IO.Path]::GetFullPath('$([MSBuild]::EnsureTrailingSlash('$(PublishDir)'))wwwroot', '$(MSBuildProjectDirectory)'))</_HaWwwroot>
+      <_HaManifestJson>{
+  "title": "$(HaAppTitle.Replace('\', '\\').Replace('"', '\"'))",
+  "icon": "$(HaAppIcon)",
+  "panel": $(HaPanel.ToLowerInvariant()),
+  "require_admin": $(HaRequireAdmin.ToLowerInvariant()),
+  "card_height": "$(HaCardHeight)"
+}</_HaManifestJson>
+    </PropertyGroup>
+    <Error Condition="!Exists('$(_HaWwwroot)')" Text="uno_ha: expected the published app in $(_HaWwwroot)" />
+    <PropertyGroup>
+      <_HaDotnetJs>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(_HaWwwroot)/uno-config.js')), 'dotnet_js_filename = "([^"]+)"').Groups[1].Value)</_HaDotnetJs>
+    </PropertyGroup>
+    <Error Condition="'$(_HaDotnetJs)' != '' and !Exists('$(_HaWwwroot)/_framework/$(_HaDotnetJs)')"
+           Text="uno_ha: uno-config.js points at _framework/$(_HaDotnetJs), which is not in the publish output; the bootstrapper has not finished rewriting it. Set HaAfterPublishTargets to the bootstrapper's post-publish targets." />
+    <WriteLinesToFile File="$(_HaWwwroot)/uno-ha.json" Lines="$(_HaManifestJson)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <Message Importance="high" Text="uno_ha: app '$(HaAppName)' ready in $(_HaWwwroot) (copy it to &lt;config&gt;/uno_ha/$(HaAppName)/ or publish with -p:HaDeploy=true)" />
+  </Target>
+
+  <Target Name="HaDeploy" AfterTargets="HaWriteAppManifest" Condition="'$(HaDeploy)' == 'true' and '$(TargetFramework)' != '' and $(TargetFramework.Contains('browserwasm')) and '$(WasmBuildingForNestedPublish)' != 'true'">
+    <HaUploadApp SourceDirectory="$(_HaWwwroot)"
+                 AppName="$(HaAppName)"
+                 Url="$(HaUrl)"
+                 Token="$(HaToken)"
+                 UserSecretsId="$(UserSecretsId)">
+      <Output TaskParameter="AppUrl" PropertyName="_HaDeployedUrl" />
+    </HaUploadApp>
+    <Message Importance="high" Text="uno_ha: deployed '$(HaAppName)' to $(_HaDeployedUrl)" />
+  </Target>
+
+  <UsingTask TaskName="HaUploadApp" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <SourceDirectory ParameterType="System.String" Required="true" />
+      <AppName ParameterType="System.String" Required="true" />
+      <Url ParameterType="System.String" />
+      <Token ParameterType="System.String" />
+      <UserSecretsId ParameterType="System.String" />
+      <AppUrl ParameterType="System.String" Output="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System" />
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.IO.Compression" />
+      <Using Namespace="System.Net.Http" />
+      <Using Namespace="System.Net.Http.Headers" />
+      <Using Namespace="System.Text.RegularExpressions" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        string Secret(string key)
+        {
+          if (string.IsNullOrEmpty(UserSecretsId)) return null;
+          var root = Environment.OSVersion.Platform == PlatformID.Win32NT
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Microsoft", "UserSecrets")
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".microsoft", "usersecrets");
+          var file = Path.Combine(Path.Combine(root, UserSecretsId), "secrets.json");
+          if (!File.Exists(file)) return null;
+          // dotnet user-secrets stores flat "Section:Key" string values.
+          var match = Regex.Match(File.ReadAllText(file), "\"" + Regex.Escape(key) + "\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"");
+          return match.Success ? Regex.Unescape(match.Groups[1].Value) : null;
+        }
+
+        string Pick(params string[] values)
+        {
+          foreach (var v in values) if (!string.IsNullOrWhiteSpace(v)) return v.Trim();
+          return null;
+        }
+
+        var url = Pick(Url, Environment.GetEnvironmentVariable("UNO_HA_URL"), Secret("HomeAssistant:Url"));
+        var token = Pick(Token, Environment.GetEnvironmentVariable("UNO_HA_TOKEN"), Secret("HomeAssistant:Token"));
+        if (url == null || token == null)
+        {
+          Log.LogError("uno_ha: no Home Assistant URL/token. Set user-secrets HomeAssistant:Url and HomeAssistant:Token (dotnet user-secrets set ...), env UNO_HA_URL/UNO_HA_TOKEN, or -p:HaUrl/-p:HaToken.");
+          return false;
+        }
+
+        var zipPath = Path.Combine(Path.GetTempPath(), "uno_ha_" + Guid.NewGuid().ToString("N") + ".zip");
+        try
+        {
+          var source = Path.GetFullPath(SourceDirectory);
+          using (var zip = ZipFile.Open(zipPath, ZipArchiveMode.Create))
+          {
+            foreach (var file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
+            {
+              // Keep both .br and .gz: browsers only accept br on secure contexts, and many HA installs are plain HTTP.
+              var entry = file.Substring(source.TrimEnd('\\', '/').Length + 1).Replace('\\', '/');
+              var level = file.EndsWith(".br", StringComparison.OrdinalIgnoreCase) || file.EndsWith(".gz", StringComparison.OrdinalIgnoreCase)
+                ? CompressionLevel.NoCompression : CompressionLevel.Fastest;
+              zip.CreateEntryFromFile(file, entry, level);
+            }
+          }
+
+          var size = new FileInfo(zipPath).Length;
+          Log.LogMessage(MessageImportance.High, "uno_ha: uploading {0} ({1:0.0} MB) to {2}", AppName, size / 1048576.0, new Uri(url).GetLeftPart(UriPartial.Authority));
+
+          using (var http = new HttpClient { Timeout = TimeSpan.FromMinutes(10) })
+          using (var stream = File.OpenRead(zipPath))
+          using (var content = new StreamContent(stream))
+          using (var request = new HttpRequestMessage(HttpMethod.Post, url.TrimEnd('/') + "/api/uno_ha/apps/" + Uri.EscapeDataString(AppName)) { Content = content })
+          {
+            content.Headers.ContentType = new MediaTypeHeaderValue("application/zip");
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            using (var response = http.SendAsync(request).GetAwaiter().GetResult())
+            {
+              var body = response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
+              if (!response.IsSuccessStatusCode)
+              {
+                Log.LogError("uno_ha: upload failed with {0} {1}: {2}", (int)response.StatusCode, response.ReasonPhrase, body);
+                return false;
+              }
+            }
+          }
+
+          AppUrl = url.TrimEnd('/') + "/uno-" + AppName;
+        }
+        finally
+        {
+          File.Delete(zipPath);
+        }
+      ]]></Code>
+    </Task>
+  </UsingTask>
+</Project>

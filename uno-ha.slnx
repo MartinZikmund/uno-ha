@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MZikmund.HomeAssistant.Uno/MZikmund.HomeAssistant.Uno.csproj" />
+    <Project Path="src/MZikmund.HomeAssistant.Uno.Build/MZikmund.HomeAssistant.Uno.Build.csproj" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/LightsDemo/LightsDemo.csproj" />
+    <Project Path="samples/HouseStatus/HouseStatus.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MZikmund.HomeAssistant.Uno.Tests/MZikmund.HomeAssistant.Uno.Tests.csproj" />
+  </Folder>
+</Solution>

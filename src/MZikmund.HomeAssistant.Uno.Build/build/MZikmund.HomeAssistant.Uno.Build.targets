@@ -1,0 +1,8 @@
+<Project>
+  <PropertyGroup>
+    <HaAppName Condition="'$(HaAppName)' == ''">$(MSBuildProjectName.ToLowerInvariant().Replace('.', '-'))</HaAppName>
+    <HaAppTitle Condition="'$(HaAppTitle)' == '' and '$(ApplicationTitle)' != ''">$(ApplicationTitle)</HaAppTitle>
+    <HaAppTitle Condition="'$(HaAppTitle)' == ''">$(MSBuildProjectName)</HaAppTitle>
+  </PropertyGroup>
+
+</Project>
