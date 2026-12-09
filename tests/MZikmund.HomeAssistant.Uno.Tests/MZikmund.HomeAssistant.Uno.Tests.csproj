@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <!-- Tests never start the Uno runtime; reference assemblies are enough. -->
+    <NoWarn>$(NoWarn);UNOB0025</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MSTest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\MZikmund.HomeAssistant.Uno\MZikmund.HomeAssistant.Uno.csproj" />
+  </ItemGroup>
+</Project>
