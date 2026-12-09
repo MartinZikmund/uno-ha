@@ -7,10 +7,10 @@ namespace MZikmund.HomeAssistant.Uno;
 
 internal static class JsonHelpers
 {
-	private static readonly JsonSerializerOptions Options = new()
-	{
-		TypeInfoResolver = new DefaultJsonTypeInfoResolver(),
-	};
+	private static readonly JsonSerializerOptions Options = CreateOptions();
+
+	[UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Only used for caller types whose properties are preserved through DynamicallyAccessedMembers.")]
+	private static JsonSerializerOptions CreateOptions() => new() { TypeInfoResolver = new DefaultJsonTypeInfoResolver() };
 
 	[UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "TData's public properties are preserved through DynamicallyAccessedMembers.")]
 	[UnconditionalSuppressMessage("AOT", "IL3050", Justification = "Plain property serialization of caller types.")]
