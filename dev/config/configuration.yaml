@@ -3,6 +3,12 @@ default_config:
 
 demo:
 
+frontend:
+  themes:
+    uno-purple:
+      primary-color: "#9c27b0"
+      accent-color: "#ff4081"
+
 logger:
   default: warning
   logs:
