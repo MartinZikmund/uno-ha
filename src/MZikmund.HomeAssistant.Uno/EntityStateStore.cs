@@ -12,6 +12,36 @@ internal sealed class EntityStateStore
 	public IReadOnlyDictionary<string, EntityState> States => _states;
 
 	/// <summary>
+	/// Replaces everything with a full snapshot (the first message of a new subscription) and returns
+	/// only the entities that actually differ, including removals.
+	/// </summary>
+	public List<StateChangedEventArgs> Resync(JsonElement snapshot)
+	{
+		var old = new Dictionary<string, EntityState>(_states);
+		_states.Clear();
+		Apply(snapshot);
+
+		List<StateChangedEventArgs> changes = new();
+		foreach (var (id, state) in _states)
+		{
+			if (!old.TryGetValue(id, out var previous) || previous.State != state.State || previous.LastUpdated != state.LastUpdated)
+			{
+				changes.Add(new(id, previous, state));
+			}
+		}
+
+		foreach (var (id, previous) in old)
+		{
+			if (!_states.ContainsKey(id))
+			{
+				changes.Add(new(id, previous, null));
+			}
+		}
+
+		return changes;
+	}
+
+	/// <summary>
 	/// Applies one event and returns the resulting changes.
 	/// </summary>
 	public List<StateChangedEventArgs> Apply(JsonElement message)

@@ -23,6 +23,22 @@ public sealed class MockHassTransport : IHassTransport
 
 	public HostContext Host => _host;
 
+	public bool IsVisible { get; private set; } = true;
+
+	public event EventHandler<bool>? VisibilityChanged;
+
+	/// <summary>Number of open subscriptions (any type).</summary>
+	public int ActiveSubscriptionCount
+	{
+		get
+		{
+			lock (_gate)
+			{
+				return _subscriptions.Count;
+			}
+		}
+	}
+
 	public event EventHandler<HostContext>? HostChanged;
 
 	/// <summary>Commands received, in order (call_service, raw messages, ...).</summary>
@@ -120,6 +136,12 @@ public sealed class MockHassTransport : IHassTransport
 				onEvent(ToElement(payload));
 			}
 		}
+	}
+
+	public void SetVisible(bool visible)
+	{
+		IsVisible = visible;
+		VisibilityChanged?.Invoke(this, visible);
 	}
 
 	public void SetHost(HostContext host)

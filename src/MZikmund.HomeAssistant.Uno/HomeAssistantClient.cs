@@ -15,14 +15,24 @@ public sealed class HomeAssistantClient : IHomeAssistant
 	private readonly SynchronizationContext? _context;
 	private readonly EntityStateStore _store = new();
 	private readonly object _gate = new();
+	private readonly bool _pauseWhenHidden;
+	private readonly SemaphoreSlim _subscriptionLock = new(1, 1);
 	private IAsyncDisposable? _entitiesSubscription;
 
-	public HomeAssistantClient(IHassTransport transport)
+	/// <param name="transport">How to reach Home Assistant.</param>
+	/// <param name="pauseWhenHidden">Stop entity updates while the host keeps the app off screen.</param>
+	public HomeAssistantClient(IHassTransport transport, bool pauseWhenHidden = true)
 	{
 		_transport = transport;
+		_pauseWhenHidden = pauseWhenHidden;
 		_context = SynchronizationContext.Current;
 		_transport.HostChanged += (_, host) => Raise(() => HostChanged?.Invoke(this, host));
+		_transport.VisibilityChanged += (_, visible) => _ = OnVisibilityChangedAsync(visible);
 	}
+
+	public bool IsVisible => _transport.IsVisible;
+
+	public event EventHandler<bool>? VisibilityChanged;
 
 	public HostContext Host => _transport.Host;
 
@@ -47,8 +57,43 @@ public sealed class HomeAssistantClient : IHomeAssistant
 	public async Task StartAsync(CancellationToken cancellationToken = default)
 	{
 		await _transport.ConnectAsync(cancellationToken);
+		await SubscribeEntitiesAsync(resync: false, cancellationToken);
+	}
 
+	private async Task OnVisibilityChangedAsync(bool visible)
+	{
+		if (_pauseWhenHidden)
+		{
+			await _subscriptionLock.WaitAsync();
+			try
+			{
+				if (!visible && _entitiesSubscription is { } subscription)
+				{
+					_entitiesSubscription = null;
+					await DisposeQuietlyAsync(subscription);
+				}
+				else if (visible && _entitiesSubscription is null)
+				{
+					await SubscribeEntitiesAsync(resync: true, CancellationToken.None);
+				}
+			}
+			catch (Exception)
+			{
+				// A failed resubscribe leaves the last known states; the next visibility change retries.
+			}
+			finally
+			{
+				_subscriptionLock.Release();
+			}
+		}
+
+		Raise(() => VisibilityChanged?.Invoke(this, visible));
+	}
+
+	private async Task SubscribeEntitiesAsync(bool resync, CancellationToken cancellationToken)
+	{
 		TaskCompletionSource initial = new(TaskCreationOptions.RunContinuationsAsynchronously);
+		var first = true;
 		_entitiesSubscription = await _transport.SubscribeAsync(
 			new JsonObject { ["type"] = "subscribe_entities" },
 			message =>
@@ -56,7 +101,9 @@ public sealed class HomeAssistantClient : IHomeAssistant
 				List<StateChangedEventArgs> changes;
 				lock (_gate)
 				{
-					changes = _store.Apply(message);
+					// After a pause the first message is a full snapshot that replaces what we had.
+					changes = resync && first ? _store.Resync(message) : _store.Apply(message);
+					first = false;
 				}
 
 				initial.TrySetResult();
@@ -165,19 +212,25 @@ public sealed class HomeAssistantClient : IHomeAssistant
 
 	public async ValueTask DisposeAsync()
 	{
-		if (_entitiesSubscription is not null)
+		if (_entitiesSubscription is { } subscription)
 		{
-			try
-			{
-				await _entitiesSubscription.DisposeAsync();
-			}
-			catch
-			{
-				// The connection may already be gone.
-			}
+			_entitiesSubscription = null;
+			await DisposeQuietlyAsync(subscription);
 		}
 
 		await _transport.DisposeAsync();
+	}
+
+	private static async Task DisposeQuietlyAsync(IAsyncDisposable subscription)
+	{
+		try
+		{
+			await subscription.DisposeAsync();
+		}
+		catch
+		{
+			// The connection may already be gone.
+		}
 	}
 
 	private void Raise(Action action)

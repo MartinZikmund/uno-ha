@@ -13,6 +13,11 @@ public interface IHassTransport : IAsyncDisposable
 
 	event EventHandler<HostContext>? HostChanged;
 
+	/// <summary>False while the host keeps the app alive but off screen.</summary>
+	bool IsVisible { get; }
+
+	event EventHandler<bool>? VisibilityChanged;
+
 	Task ConnectAsync(CancellationToken cancellationToken = default);
 
 	/// <summary>

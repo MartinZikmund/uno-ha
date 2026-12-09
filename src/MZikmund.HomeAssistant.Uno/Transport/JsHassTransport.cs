@@ -22,6 +22,10 @@ public sealed partial class JsHassTransport : IHassTransport
 
 	public event EventHandler<HostContext>? HostChanged;
 
+	public bool IsVisible { get; private set; } = true;
+
+	public event EventHandler<bool>? VisibilityChanged;
+
 	public Task ConnectAsync(CancellationToken cancellationToken = default)
 	{
 		if (!Interop.IsHosted())
@@ -34,6 +38,12 @@ public sealed partial class JsHassTransport : IHassTransport
 		{
 			_host = HostContextParser.Parse(json);
 			HostChanged?.Invoke(this, _host);
+		});
+		IsVisible = Interop.IsVisible();
+		Interop.OnVisibilityChanged(visible =>
+		{
+			IsVisible = visible;
+			VisibilityChanged?.Invoke(this, visible);
 		});
 		return Task.CompletedTask;
 	}
@@ -110,6 +120,12 @@ public sealed partial class JsHassTransport : IHassTransport
 
 		[JSImport("globalThis.UnoHaBridge.onContextChanged")]
 		public static partial void OnContextChanged([JSMarshalAs<JSType.Function<JSType.String>>] Action<string> callback);
+
+		[JSImport("globalThis.UnoHaBridge.isVisible")]
+		public static partial bool IsVisible();
+
+		[JSImport("globalThis.UnoHaBridge.onVisibilityChanged")]
+		public static partial void OnVisibilityChanged([JSMarshalAs<JSType.Function<JSType.Boolean>>] Action<bool> callback);
 
 		[JSImport("globalThis.UnoHaBridge.sendCommand")]
 		[return: JSMarshalAs<JSType.Promise<JSType.String>>]

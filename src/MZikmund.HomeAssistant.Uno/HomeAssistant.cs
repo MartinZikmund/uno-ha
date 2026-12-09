@@ -15,6 +15,9 @@ public sealed class HomeAssistantOptions
 	/// <summary>Dev mode: long-lived access token. Falls back to <c>UNO_HA_TOKEN</c> or the generated <c>uno-ha.dev.json</c>.</summary>
 	public string? AccessToken { get; set; }
 
+	/// <summary>Stop entity updates while the host keeps the app alive off screen (default true).</summary>
+	public bool PauseWhenHidden { get; set; } = true;
+
 	/// <summary>When no Home Assistant is reachable, run against <see cref="MockHassTransport.CreateDemo"/> instead of failing.</summary>
 	public bool FallBackToMock { get; set; }
 }
@@ -39,7 +42,7 @@ public static class HomeAssistant
 	{
 		options ??= new();
 		var transport = options.Transport ?? await SelectTransportAsync(options);
-		HomeAssistantClient client = new(transport);
+		HomeAssistantClient client = new(transport, options.PauseWhenHidden);
 		await client.StartAsync(cancellationToken);
 
 		if (_current is { } previous)

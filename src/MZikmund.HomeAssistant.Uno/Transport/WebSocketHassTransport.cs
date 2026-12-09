@@ -28,6 +28,14 @@ public sealed class WebSocketHassTransport(Uri baseUrl, string accessToken) : IH
 		remove { }
 	}
 
+	public bool IsVisible => true;
+
+	public event EventHandler<bool>? VisibilityChanged
+	{
+		add { }
+		remove { }
+	}
+
 	public async Task ConnectAsync(CancellationToken cancellationToken = default)
 	{
 		var wsUrl = new UriBuilder(baseUrl)

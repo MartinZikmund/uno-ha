@@ -15,6 +15,14 @@ public interface IHomeAssistant : IAsyncDisposable
 
 	event EventHandler<HostContext>? HostChanged;
 
+	/// <summary>
+	/// False while the app is kept alive off screen. With pausing on (the default) entity updates stop
+	/// meanwhile and the states are resynchronized when the app is shown again.
+	/// </summary>
+	bool IsVisible { get; }
+
+	event EventHandler<bool>? VisibilityChanged;
+
 	/// <summary>All entity states, kept live.</summary>
 	IReadOnlyDictionary<string, EntityState> States { get; }
 

@@ -33,6 +33,15 @@
       }
     },
 
+    // Hosts kept alive off screen report false (older hosts have no visibility API: always visible).
+    isVisible: () => (host && typeof host.isVisible === "function" ? host.isVisible() : true),
+
+    onVisibilityChanged: (callback) => {
+      if (host && typeof host.onVisibilityChanged === "function") {
+        host.onVisibilityChanged((visible) => callback(!!visible));
+      }
+    },
+
     sendCommand: async (json) => {
       try {
         const result = await host.hass.callWS(JSON.parse(json));
