@@ -30,7 +30,7 @@ public partial class MainViewModel : ObservableObject
 	public ObservableCollection<string> Events { get; } = new();
 
 	[ObservableProperty]
-	public partial string Areas { get; set; } = "";
+	public partial string Areas { get; set; } = "Loading areas…";
 
 	public async Task InitializeAsync()
 	{

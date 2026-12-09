@@ -19,7 +19,7 @@
     <ListView Grid.Row="1" ItemsSource="{x:Bind ViewModel.Sensors}" SelectionMode="None" AutomationProperties.AutomationId="Sensors">
       <ListView.ItemTemplate>
         <DataTemplate x:DataType="local:SensorViewModel">
-          <Grid Padding="0,6" ColumnSpacing="8">
+          <Grid Padding="0,6" ColumnSpacing="8" AutomationProperties.Name="{x:Bind Name, Mode=OneWay}">
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="*" />
               <ColumnDefinition Width="Auto" />
