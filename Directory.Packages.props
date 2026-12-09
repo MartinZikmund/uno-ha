@@ -1,0 +1,7 @@
+<Project>
+  <!-- Uno packages are versioned by Uno.Sdk (global.json) and UnoVersion (Directory.Build.props). -->
+  <ItemGroup>
+    <PackageVersion Include="MSTest" Version="4.5.3" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.16" />
+  </ItemGroup>
+</Project>

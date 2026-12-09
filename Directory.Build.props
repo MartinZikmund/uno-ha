@@ -1,0 +1,18 @@
+<Project>
+  <PropertyGroup>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <!-- Uno master build that contains FeatureConfiguration.AccentColor (unoplatform/uno#22851). -->
+    <UnoVersion>7.2.0-dev.68</UnoVersion>
+    <!-- NU1507: multiple sources with CPM; NETSDK1201: RID without self-contained; PRI257: default language -->
+    <NoWarn>$(NoWarn);NU1507;NETSDK1201;PRI257</NoWarn>
+
+    <Authors>Martin Zikmund</Authors>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/MartinZikmund/uno-ha</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/MartinZikmund/uno-ha</RepositoryUrl>
+    <Version>0.1.0-preview.1</Version>
+  </PropertyGroup>
+</Project>

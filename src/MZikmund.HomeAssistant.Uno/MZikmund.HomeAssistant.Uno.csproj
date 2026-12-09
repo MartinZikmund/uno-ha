@@ -1,0 +1,20 @@
+<Project Sdk="Uno.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net10.0</TargetFrameworks>
+    <UnoSingleProject>false</UnoSingleProject>
+    <OutputType>Library</OutputType>
+    <IsPackable>true</IsPackable>
+    <PackageId>MZikmund.HomeAssistant.Uno</PackageId>
+    <Description>Typed access to Home Assistant from Uno Platform apps hosted by the uno_ha integration (panel or Lovelace card), plus a direct WebSocket mode for development.</Description>
+    <PackageTags>home-assistant;uno-platform;webassembly</PackageTags>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="WasmScripts\*.js" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <InternalsVisibleTo Include="MZikmund.HomeAssistant.Uno.Tests" />
+  </ItemGroup>
+</Project>
