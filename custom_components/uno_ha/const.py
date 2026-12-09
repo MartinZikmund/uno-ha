@@ -19,3 +19,7 @@ PANEL_URL_PREFIX: Final = "uno-"
 
 MAX_UPLOAD_BYTES: Final = 512 * 1024 * 1024
 MAX_EXTRACTED_BYTES: Final = 2 * 1024 * 1024 * 1024
+
+# Content-addressed bundle files: package_<hash>/... and _framework/<name>.<10-char hash>.<ext>
+IMMUTABLE_PATH_RE: Final = re.compile(r"^(package_[0-9a-f]+/|_framework/[^/]+\.[a-z0-9]{10}\.[a-z0-9]+$)")
+IMMUTABLE_CACHE: Final = "public, max-age=31536000, immutable"

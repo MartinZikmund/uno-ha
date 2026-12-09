@@ -14,7 +14,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import Unauthorized
 
 from .apps import InvalidAppError, install_app_zip, remove_app, resolve_app_file, validate_app_name
-from .const import APPS_URL, MAX_UPLOAD_BYTES, UPLOAD_URL
+from .const import APPS_URL, IMMUTABLE_CACHE, IMMUTABLE_PATH_RE, MAX_UPLOAD_BYTES, UPLOAD_URL
 
 CONTENT_TYPES = {
     ".wasm": "application/wasm",
@@ -48,7 +48,9 @@ class AppFilesView(HomeAssistantView):
         file = await hass.async_add_executor_job(resolve_app_file, self._root, app, path)
         if file is None:
             raise web.HTTPNotFound
-        headers = {"Cache-Control": "no-cache"}
+        # Fingerprinted files never change; everything else (index.html, uno-config.js) must revalidate.
+        cache = IMMUTABLE_CACHE if IMMUTABLE_PATH_RE.match(path) else "no-cache"
+        headers = {"Cache-Control": cache}
         if content_type := CONTENT_TYPES.get(file.suffix.lower()):
             headers["Content-Type"] = content_type
         return web.FileResponse(file, headers=headers)
